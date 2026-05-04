@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>ADVACHEM — Rondes d'Inspection</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow:wght@300;400;600;700&family=Barlow+Condensed:wght@400;700&display=swap');
+
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #21262d;
+    --border: #30363d;
+    --accent: #f0a500;
+    --accent2: #e05c00;
+    --ok: #2ea043;
+    --warn: #d29922;
+    --danger: #da3633;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --mono: 'Share Tech Mono', monospace;
+    --sans: 'Barlow', sans-serif;
+    --cond: 'Barlow Condensed', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    font-size: 15px;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--surface);
+    border-bottom: 2px solid var(--accent);
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    font-family: var(--cond);
+    font-size: 1.3rem;
+    font-weight: 700;
+    letter-spacing: 3px;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+  .logo span { color: var(--muted); font-weight: 400; font-size: 0.75rem; display: block; letter-spacing: 1px; }
+  .user-pill {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 0.8rem;
+    color: var(--muted);
+    display: flex; align-items: center; gap: 8px;
+    cursor: pointer;
+  }
+  .user-pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+
+  /* ── SCREENS ── */
+  .screen { display: none; padding: 20px; max-width: 480px; margin: 0 auto; }
+  .screen.active { display: block; }
+
+  /* ── LOGIN ── */
+  .login-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 32px 24px;
+    margin-top: 40px;
+    position: relative;
+    overflow: hidden;
+  }
+  .login-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+  }
+  .login-title {
+    font-family: var(--cond);
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+  .login-sub { color: var(--muted); font-size: 0.85rem; margin-bottom: 28px; }
+
+  label { display: block; font-size: 0.75rem; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; margin-top: 16px; }
+  input, select {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 12px 14px;
+    font-family: var(--sans);
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color .2s;
+  }
+  input:focus, select:focus { border-color: var(--accent); }
+  select option { background: var(--bg); }
+
+  .btn {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 8px;
+    font-family: var(--cond);
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all .2s;
+    margin-top: 24px;
+  }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:hover { background: var(--accent2); transform: translateY(-1px); }
+  .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); margin-top: 10px; }
+  .btn-danger { background: var(--danger); color: #fff; margin-top: 10px; }
+  .btn-ok { background: var(--ok); color: #fff; }
+  .btn-sm { width: auto; padding: 8px 16px; font-size: 0.8rem; margin-top: 0; }
+
+  .error-msg { color: var(--danger); font-size: 0.85rem; margin-top: 10px; display: none; }
+
+  /* ── DASHBOARD ── */
+  .section-title {
+    font-family: var(--cond);
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 24px; }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+  }
+  .stat-card .val { font-family: var(--mono); font-size: 2rem; color: var(--accent); }
+  .stat-card .lbl { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; }
+
+  .action-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    cursor: pointer;
+    transition: all .2s;
+    margin-bottom: 10px;
+    width: 100%;
+    text-align: left;
+  }
+  .action-btn:hover { border-color: var(--accent); background: var(--surface2); }
+  .action-btn .icon { font-size: 1.5rem; width: 36px; text-align: center; }
+  .action-btn .info .name { font-weight: 600; font-size: 0.95rem; }
+  .action-btn .info .desc { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+  /* ── SCAN / SAISIE ── */
+  .tag-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .tag-card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 4px;
+    background: var(--accent);
+  }
+  .tag-name { font-family: var(--mono); font-size: 1.1rem; color: var(--accent); }
+  .tag-desc { font-size: 0.85rem; color: var(--muted); margin-top: 4px; }
+  .tag-range {
+    display: inline-block;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    color: var(--warn);
+    margin-top: 10px;
+  }
+
+  .value-input-wrap { position: relative; margin-top: 16px; }
+  .value-input-wrap input {
+    padding-right: 60px;
+    font-family: var(--mono);
+    font-size: 1.1rem;
+    text-align: center;
+  }
+  .unit-badge {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    color: var(--muted);
+    pointer-events: none;
+  }
+
+  .status-bar {
+    height: 8px;
+    border-radius: 4px;
+    background: var(--border);
+    margin-top: 12px;
+    overflow: hidden;
+  }
+  .status-fill { height: 100%; border-radius: 4px; transition: width .3s, background .3s; width: 0%; }
+  .status-ok .status-fill { background: var(--ok); }
+  .status-warn .status-fill { background: var(--warn); }
+  .status-danger .status-fill { background: var(--danger); }
+
+  .status-label { font-size: 0.8rem; margin-top: 6px; font-weight: 600; }
+  .status-ok .status-label { color: var(--ok); }
+  .status-warn .status-label { color: var(--warn); }
+  .status-danger .status-label { color: var(--danger); }
+
+  .note-input { margin-top: 10px; }
+  .note-input textarea {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 10px;
+    font-family: var(--sans);
+    font-size: 0.85rem;
+    resize: none;
+    height: 70px;
+    outline: none;
+  }
+  .note-input textarea:focus { border-color: var(--accent); }
+
+  /* ── SCAN CAMERA ── */
+  #scanArea {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 16px;
+    position: relative;
+  }
+  #scanArea video { width: 100%; display: block; }
+  .scan-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .scan-frame {
+    width: 200px;
+    height: 200px;
+    border: 2px solid var(--accent);
+    border-radius: 8px;
+    box-shadow: 0 0 0 9999px rgba(0,0,0,0.4);
+  }
+  .scan-line {
+    position: absolute;
+    top: 50%;
+    left: calc(50% - 100px);
+    width: 200px;
+    height: 2px;
+    background: var(--accent);
+    animation: scanAnim 2s infinite;
+  }
+  @keyframes scanAnim { 0%,100% { top: calc(50% - 90px); } 50% { top: calc(50% + 90px); } }
+
+  /* ── LISTE TAGS (admin) ── */
+  .tag-list-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .tag-list-item .tag-id { font-family: var(--mono); color: var(--accent); font-size: 0.9rem; }
+  .tag-list-item .tag-meta { font-size: 0.75rem; color: var(--muted); }
+  .tag-actions { display: flex; gap: 6px; }
+
+  /* ── HISTORIQUE ── */
+  .history-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .history-item .h-tag { font-family: var(--mono); font-size: 0.85rem; color: var(--accent); }
+  .history-item .h-val { font-family: var(--mono); font-size: 1rem; font-weight: 700; }
+  .history-item .h-meta { font-size: 0.72rem; color: var(--muted); }
+  .badge { padding: 3px 8px; border-radius: 4px; font-size: 0.72rem; font-weight: 700; }
+  .badge-ok { background: rgba(46,160,67,.2); color: var(--ok); }
+  .badge-warn { background: rgba(210,153,34,.2); color: var(--warn); }
+  .badge-danger { background: rgba(218,54,51,.2); color: var(--danger); }
+
+  /* ── QR CODE ── */
+  .qr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .qr-item {
+    background: #fff;
+    border-radius: 8px;
+    padding: 12px;
+    text-align: center;
+  }
+  .qr-item .qr-tag-name { font-family: var(--mono); font-size: 0.75rem; color: #333; margin-top: 6px; font-weight: 700; }
+  .qr-item .qr-tag-desc { font-size: 0.65rem; color: #666; margin-top: 2px; }
+
+  /* ── NAV BOTTOM ── */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    z-index: 100;
+  }
+  .nav-btn {
+    flex: 1;
+    padding: 12px 6px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    border: none;
+    background: none;
+    color: var(--muted);
+    font-family: var(--cond);
+    font-size: 0.65rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    transition: color .2s;
+  }
+  .nav-btn.active { color: var(--accent); }
+  .nav-btn .nav-icon { font-size: 1.2rem; }
+
+  .main-content { padding-bottom: 80px; }
+
+  /* ── MODAL ── */
+  .modal-bg {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    width: 90%;
+    max-width: 400px;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal-title { font-family: var(--cond); font-size: 1.1rem; font-weight: 700; color: var(--accent); margin-bottom: 16px; letter-spacing: 1px; text-transform: uppercase; }
+
+  .flex-row { display: flex; gap: 8px; }
+  .flex-row .btn { margin-top: 0; }
+
+  canvas { display: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">ADVACHEM <span>Rondes d'Inspection</span></div>
+  <div class="user-pill" id="userPill" onclick="logout()" style="display:none">
+    <div class="dot"></div>
+    <span id="userPillName">—</span>
+  </div>
+</header>
+
+<!-- ══════════════════════════════ LOGIN ══════════════════════════════ -->
+<div class="screen active" id="screenLogin">
+  <div class="login-card">
+    <div class="login-title">Connexion</div>
+    <div class="login-sub">Système de rondes d'inspection industrielle</div>
+    <label>Identifiant</label>
+    <select id="loginUser"></select>
+    <label>Mot de passe</label>
+    <input type="password" id="loginPwd" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+    <div class="error-msg" id="loginError">Identifiant ou mot de passe incorrect.</div>
+    <button class="btn btn-primary" onclick="doLogin()">Se connecter</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════ APP (après login) ══════════════════════════════ -->
+<div class="screen" id="screenApp">
+  <div class="main-content">
+
+    <!-- DASHBOARD -->
+    <div id="viewDashboard" style="display:none">
+      <div class="section-title">Tableau de bord</div>
+      <div class="stat-grid">
+        <div class="stat-card"><div class="val" id="statTotal">0</div><div class="lbl">Tags enregistrés</div></div>
+        <div class="stat-card"><div class="val" id="statRonde">0</div><div class="lbl">Relevés ronde en cours</div></div>
+        <div class="stat-card"><div class="val" id="statOk">0</div><div class="lbl">Conformes</div></div>
+        <div class="stat-card"><div class="val" id="statKo">0</div><div class="lbl" style="color:var(--danger)">Hors plage</div></div>
+      </div>
+      <div class="section-title">Actions</div>
+      <div class="action-btn" onclick="showView('viewScan')">
+        <div class="icon">📷</div>
+        <div class="info"><div class="name">Scanner un tag</div><div class="desc">Scanner le QR code sur l'installation</div></div>
+      </div>
+      <div class="action-btn" onclick="showView('viewManual')">
+        <div class="icon">🔍</div>
+        <div class="info"><div class="name">Saisie manuelle</div><div class="desc">Rechercher un tag et encoder la valeur</div></div>
+      </div>
+      <div class="action-btn" onclick="showView('viewHistory')">
+        <div class="icon">📋</div>
+        <div class="info"><div class="name">Historique de la ronde</div><div class="desc">Voir les relevés de la session</div></div>
+      </div>
+      <div class="action-btn" onclick="exportExcel()">
+        <div class="icon">📥</div>
+        <div class="info"><div class="name">Exporter en Excel</div><div class="desc">Télécharger le rapport de ronde</div></div>
+      </div>
+      <div id="adminLink" style="display:none">
+        <div class="action-btn" onclick="showView('viewAdmin')" style="border-color:var(--accent2)">
+          <div class="icon">⚙️</div>
+          <div class="info"><div class="name">Administration</div><div class="desc">Gérer les tags et les utilisateurs</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCAN -->
+    <div id="viewScan" style="display:none">
+      <div class="section-title">Scanner un QR Code</div>
+      <div id="scanArea">
+        <video id="video" autoplay playsinline></video>
+        <div class="scan-overlay">
+          <div class="scan-frame"></div>
+          <div class="scan-line"></div>
+        </div>
+      </div>
+      <canvas id="canvas"></canvas>
+      <p style="font-size:0.8rem;color:var(--muted);margin-bottom:12px;text-align:center">Pointez la caméra vers le QR code du tag</p>
+      <button class="btn btn-secondary" onclick="stopCamera();showView('viewManual')">Saisie manuelle à la place</button>
+    </div>
+
+    <!-- SAISIE VALEUR -->
+    <div id="viewSaisie" style="display:none">
+      <div class="section-title">Encodage de la mesure</div>
+      <div class="tag-card" id="saisieCard">
+        <div class="tag-name" id="saisieTagName">—</div>
+        <div class="tag-desc" id="saisieTagDesc">—</div>
+        <div class="tag-range" id="saisieTagRange">—</div>
+        <div class="value-input-wrap">
+          <input type="number" id="saisieVal" placeholder="Valeur mesurée" oninput="updateStatus()" step="any">
+          <div class="unit-badge" id="saisieUnit">—</div>
+        </div>
+        <div class="status-bar" id="statusBar"><div class="status-fill" id="statusFill"></div></div>
+        <div class="status-label" id="statusLabel"></div>
+        <div class="note-input">
+          <label>Note / observation (optionnel)</label>
+          <textarea id="saisieNote" placeholder="Ex: légère vibration, fuite détectée..."></textarea>
+        </div>
+      </div>
+      <div class="flex-row">
+        <button class="btn btn-secondary" onclick="showView('viewManual')" style="flex:1">← Retour</button>
+        <button class="btn btn-primary" onclick="saveReading()" style="flex:2">✔ Valider</button>
+      </div>
+    </div>
+
+    <!-- SAISIE MANUELLE -->
+    <div id="viewManual" style="display:none">
+      <div class="section-title">Rechercher un tag</div>
+      <input type="text" id="searchTag" placeholder="Ex: TI-1205 ou réacteur…" oninput="renderTagList()">
+      <div id="tagListContainer" style="margin-top:12px"></div>
+    </div>
+
+    <!-- HISTORIQUE -->
+    <div id="viewHistory" style="display:none">
+      <div class="section-title">Relevés de la ronde en cours</div>
+      <div id="historyContainer"></div>
+      <div id="historyEmpty" style="color:var(--muted);font-size:0.85rem;text-align:center;padding:30px 0;display:none">
+        Aucun relevé pour cette session.
+      </div>
+      <button class="btn btn-danger" onclick="clearRonde()" style="margin-top:8px">🗑 Effacer la ronde en cours</button>
+    </div>
+
+    <!-- ADMIN -->
+    <div id="viewAdmin" style="display:none">
+      <div class="section-title">Administration des tags</div>
+      <button class="btn btn-primary" onclick="openAddTag()">+ Ajouter un tag</button>
+      <div id="adminTagList" style="margin-top:16px"></div>
+      <div class="section-title" style="margin-top:24px">QR Codes à imprimer</div>
+      <button class="btn btn-secondary" onclick="generateQRCodes()">Générer les QR codes</button>
+      <div id="qrContainer" style="margin-top:16px"></div>
+    </div>
+
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="showView('viewDashboard')" id="nav0"><div class="nav-icon">🏠</div>Accueil</button>
+    <button class="nav-btn" onclick="showView('viewScan')" id="nav1"><div class="nav-icon">📷</div>Scanner</button>
+    <button class="nav-btn" onclick="showView('viewManual')" id="nav2"><div class="nav-icon">✏️</div>Manuel</button>
+    <button class="nav-btn" onclick="showView('viewHistory')" id="nav3"><div class="nav-icon">📋</div>Historique</button>
+  </nav>
+</div>
+
+<!-- MODAL Ajouter / Éditer tag -->
+<div class="modal-bg" id="modalTag">
+  <div class="modal">
+    <div class="modal-title" id="modalTagTitle">Ajouter un tag</div>
+    <label>ID du tag</label>
+    <input type="text" id="mTagId" placeholder="Ex: TI-1205">
+    <label>Description</label>
+    <input type="text" id="mTagDesc" placeholder="Ex: Température réacteur principal">
+    <label>Unité</label>
+    <input type="text" id="mTagUnit" placeholder="Ex: °C, bar, l/h, rpm…">
+    <label>Valeur minimale</label>
+    <input type="number" id="mTagMin" placeholder="100" step="any">
+    <label>Valeur maximale</label>
+    <input type="number" id="mTagMax" placeholder="120" step="any">
+    <label>Zone / Circuit</label>
+    <input type="text" id="mTagZone" placeholder="Ex: Réacteur, Distillation, Utilités…">
+    <input type="hidden" id="mTagEditIndex" value="-1">
+    <div class="flex-row" style="margin-top:16px">
+      <button class="btn btn-secondary" onclick="closeModal('modalTag')" style="flex:1">Annuler</button>
+      <button class="btn btn-primary" onclick="saveTag()" style="flex:1">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+//  DONNÉES
+// ══════════════════════════════════════════════════════════
+
+const USERS = [
+  { id: 'admin',  name: 'Régis D. (Admin)',  pwd: 'Admin2024!', role: 'admin' },
+  { id: 'op01',   name: 'Opérateur 01',      pwd: 'Ronde01!',   role: 'operator' },
+  { id: 'op02',   name: 'Opérateur 02',      pwd: 'Ronde02!',   role: 'operator' },
+  { id: 'op03',   name: 'Opérateur 03',      pwd: 'Ronde03!',   role: 'operator' },
+  { id: 'op04',   name: 'Opérateur 04',      pwd: 'Ronde04!',   role: 'operator' },
+  { id: 'op05',   name: 'Opérateur 05',      pwd: 'Ronde05!',   role: 'operator' },
+  { id: 'op06',   name: 'Opérateur 06',      pwd: 'Ronde06!',   role: 'operator' },
+  { id: 'op07',   name: 'Opérateur 07',      pwd: 'Ronde07!',   role: 'operator' },
+  { id: 'op08',   name: 'Opérateur 08',      pwd: 'Ronde08!',   role: 'operator' },
+  { id: 'op09',   name: 'Opérateur 09',      pwd: 'Ronde09!',   role: 'operator' },
+  { id: 'op10',   name: 'Opérateur 10',      pwd: 'Ronde10!',   role: 'operator' },
+  { id: 'op11',   name: 'Opérateur 11',      pwd: 'Ronde11!',   role: 'operator' },
+  { id: 'op12',   name: 'Opérateur 12',      pwd: 'Ronde12!',   role: 'operator' },
+  { id: 'op13',   name: 'Opérateur 13',      pwd: 'Ronde13!',   role: 'operator' },
+  { id: 'op14',   name: 'Opérateur 14',      pwd: 'Ronde14!',   role: 'operator' },
+  { id: 'op15',   name: 'Opérateur 15',      pwd: 'Ronde15!',   role: 'operator' },
+  { id: 'op16',   name: 'Opérateur 16',      pwd: 'Ronde16!',   role: 'operator' },
+  { id: 'op17',   name: 'Opérateur 17',      pwd: 'Ronde17!',   role: 'operator' },
+  { id: 'op18',   name: 'Opérateur 18',      pwd: 'Ronde18!',   role: 'operator' },
+  { id: 'op19',   name: 'Opérateur 19',      pwd: 'Ronde19!',   role: 'operator' },
+  { id: 'op20',   name: 'Opérateur 20',      pwd: 'Ronde20!',   role: 'operator' },
+];
+
+const DEFAULT_TAGS = [
+  // ── HTF ──
+  { id:'HTF-001', desc:'Niv. huile DT HCHO',          unit:'Cm',           min:50,   max:57,   zone:'HTF' },
+  { id:'HTF-002', desc:'Pression HTF HCHO',            unit:'Bar',          min:10,   max:14,   zone:'HTF' },
+  { id:'HTF-003', desc:'Niv. huile DT UFC',            unit:'Cm',           min:50,   max:57,   zone:'HTF' },
+  { id:'HTF-004', desc:'Pression HTF UFC',             unit:'Bar',          min:10,   max:14,   zone:'HTF' },
+  { id:'HTF-005', desc:'Vanne manuelle blowdown',      unit:'1/4-1/2-3/4',  min:0.25, max:0.75, zone:'HTF' },
+  // ── Vaporizer ──
+  { id:'VAP-001', desc:'Pression vapeur in UFC',       unit:'Bar',          min:1.5,  max:2.5,  zone:'Vaporizer' },
+  { id:'VAP-002', desc:'Pression vapeur in HCHO',      unit:'Bar',          min:1.5,  max:2.5,  zone:'Vaporizer' },
+  // ── Blowers ──
+  { id:'BLW-001', desc:"Niveau d'huile C-1",           unit:'1/4-1/2-3/4',  min:0.25, max:0.75, zone:'Blowers' },
+  { id:'BLW-002', desc:"Niveau d'huile C-2",           unit:'1/4-1/2-3/4',  min:0.25, max:0.75, zone:'Blowers' },
+  { id:'BLW-003', desc:"Niveau d'huile C-3",           unit:'1/4-1/2-3/4',  min:0.25, max:0.75, zone:'Blowers' },
+  // ── Absorbeurs ──
+  { id:'ABS-001', desc:'T° absorbeur in UFC',          unit:'°C',           min:30,   max:50,   zone:'Absorbeurs' },
+  { id:'ABS-002', desc:'Niveau Colonne UFC',           unit:'1/4-1/2-3/4',  min:0.25, max:0.75, zone:'Absorbeurs' },
+  { id:'ABS-003', desc:'Packing 4 vers Packing 2 UFC', unit:'Litres/h',     min:200,  max:800,  zone:'Absorbeurs' },
+  { id:'ABS-004', desc:'Pression P-01',                unit:'Bar',          min:1.8,  max:2.5,  zone:'Absorbeurs' },
+  { id:'ABS-005', desc:'Pression P-02',                unit:'Bar',          min:2.5,  max:3.5,  zone:'Absorbeurs' },
+  { id:'ABS-006', desc:'Pression out HX002',           unit:'Bar',          min:2.5,  max:3.5,  zone:'Absorbeurs' },
+  { id:'ABS-007', desc:'Pression P-03',                unit:'Bar',          min:2.5,  max:3.5,  zone:'Absorbeurs' },
+  { id:'ABS-008', desc:'Pression P-11',                unit:'Bar',          min:2.5,  max:3.5,  zone:'Absorbeurs' },
+  { id:'ABS-009', desc:'Pression P-04',                unit:'Bar',          min:2.5,  max:3.5,  zone:'Absorbeurs' },
+  { id:'ABS-010', desc:'Pression P-05',                unit:'Bar',          min:2.5,  max:3.5,  zone:'Absorbeurs' },
+  { id:'ABS-011', desc:'Pression out HX003',           unit:'Bar',          min:2.5,  max:3.5,  zone:'Absorbeurs' },
+  { id:'ABS-012', desc:'Pression P-12',                unit:'Bar',          min:2.5,  max:3.5,  zone:'Absorbeurs' },
+  { id:'ABS-013', desc:'Pression P-54',                unit:'Bar',          min:2.5,  max:3.5,  zone:'Absorbeurs' },
+  { id:'ABS-014', desc:'Pression P-55',                unit:'Bar',          min:2.5,  max:3.5,  zone:'Absorbeurs' },
+  { id:'ABS-015', desc:'Pression P-56',                unit:'Bar',          min:2.5,  max:3.5,  zone:'Absorbeurs' },
+  { id:'ABS-016', desc:'Pression P-57',                unit:'Bar',          min:2.5,  max:3.5,  zone:'Absorbeurs' },
+  { id:'ABS-017', desc:'Packing 4 vers Packing 2 HCHO',unit:'Litres/h',    min:200,  max:800,  zone:'Absorbeurs' },
+  { id:'ABS-018', desc:'Niveau Colonne HCHO',          unit:'1/4-1/2-3/4',  min:0.25, max:0.75, zone:'Absorbeurs' },
+  { id:'ABS-019', desc:'T° absorbeur in HCHO',         unit:'°C',           min:30,   max:50,   zone:'Absorbeurs' },
+  { id:'ABS-020', desc:'T° out production UFC',        unit:'°C',           min:30,   max:50,   zone:'Absorbeurs' },
+  { id:'ABS-021', desc:'T° out production HCHO',       unit:'°C',           min:30,   max:50,   zone:'Absorbeurs' },
+  // ── Méthanol ──
+  { id:'MET-001', desc:'Température préchauffeur',     unit:'°C',           min:30,   max:50,   zone:'Méthanol' },
+  { id:'MET-002', desc:'Pression méthanol',            unit:'Bar',          min:1.5,  max:3.5,  zone:'Méthanol' },
+  // ── Bâche alimentation ──
+  { id:'BAC-001', desc:'Pression P-22/23',             unit:'Bar',          min:12,   max:18,   zone:'Bâche alim.' },
+  // ── Utilitaires ──
+  { id:'UTL-001', desc:'Pression P-24/25/26',          unit:'Bar',          min:2,    max:3,    zone:'Utilitaires' },
+  { id:'UTL-002', desc:'Pompe NaOH en service',        unit:'6/7/8/9',      min:6,    max:9,    zone:'Utilitaires' },
+  { id:'UTL-003', desc:'Niveau IBC acide sulfurique',  unit:'Litres',       min:200,  max:800,  zone:'Utilitaires' },
+  { id:'UTL-004', desc:'Niveau IBC TCD 2460 F',        unit:'Litres',       min:200,  max:800,  zone:'Utilitaires' },
+  { id:'UTL-005', desc:'Niveau tank soude',            unit:'Cm',           min:50,   max:57,   zone:'Utilitaires' },
+  { id:'UTL-006', desc:'Pression air instrument',      unit:'Bar',          min:2.5,  max:3.5,  zone:'Utilitaires' },
+  { id:'UTL-007', desc:'Servomex UFC bullage',         unit:'Ok/Nok',       min:null, max:null, zone:'Utilitaires' },
+  { id:'UTL-008', desc:'Servomex HCHO bullage',        unit:'Ok/Nok',       min:null, max:null, zone:'Utilitaires' },
+  { id:'UTL-009', desc:'Compteur cooling 1',           unit:'M³',           min:0,    max:350,  zone:'Utilitaires' },
+  { id:'UTL-010', desc:'Compteur cooling 2',           unit:'M³',           min:0,    max:350,  zone:'Utilitaires' },
+  { id:'UTL-011', desc:'Compteur cooling 3',           unit:'M³',           min:0,    max:350,  zone:'Utilitaires' },
+  { id:'UTL-012', desc:'Compteur général',             unit:'M³',           min:0,    max:350,  zone:'Utilitaires' },
+];
+
+let tags = JSON.parse(localStorage.getItem('adva_tags') || 'null') || DEFAULT_TAGS;
+let readings = JSON.parse(localStorage.getItem('adva_readings') || '[]');
+let currentUser = null;
+let currentTag = null;
+let videoStream = null;
+let scanInterval = null;
+
+function saveTags() { localStorage.setItem('adva_tags', JSON.stringify(tags)); }
+function saveReadings() { localStorage.setItem('adva_readings', JSON.stringify(readings)); }
+
+// ══════════════════════════════════════════════════════════
+//  LOGIN
+// ══════════════════════════════════════════════════════════
+
+function initLogin() {
+  const sel = document.getElementById('loginUser');
+  sel.innerHTML = USERS.map(u => `<option value="${u.id}">${u.name}</option>`).join('');
+}
+
+function doLogin() {
+  const uid = document.getElementById('loginUser').value;
+  const pwd = document.getElementById('loginPwd').value;
+  const user = USERS.find(u => u.id === uid && u.pwd === pwd);
+  if (!user) {
+    document.getElementById('loginError').style.display = 'block';
+    return;
+  }
+  document.getElementById('loginError').style.display = 'none';
+  currentUser = user;
+  document.getElementById('userPill').style.display = 'flex';
+  document.getElementById('userPillName').textContent = user.name;
+  document.getElementById('adminLink').style.display = user.role === 'admin' ? 'block' : 'none';
+  showScreen('screenApp');
+  showView('viewDashboard');
+  updateStats();
+}
+
+function logout() {
+  if (!confirm('Se déconnecter ?')) return;
+  stopCamera();
+  currentUser = null;
+  document.getElementById('userPill').style.display = 'none';
+  document.getElementById('loginPwd').value = '';
+  showScreen('screenLogin');
+}
+
+// ══════════════════════════════════════════════════════════
+//  NAVIGATION
+// ══════════════════════════════════════════════════════════
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function showView(id) {
+  if (id !== 'viewScan') stopCamera();
+  document.querySelectorAll('[id^="view"]').forEach(v => v.style.display = 'none');
+  document.getElementById(id).style.display = 'block';
+
+  const navMap = { viewDashboard:0, viewScan:1, viewManual:2, viewHistory:3, viewAdmin:2 };
+  document.querySelectorAll('.nav-btn').forEach((b,i) => b.classList.toggle('active', i === navMap[id]));
+
+  if (id === 'viewDashboard') updateStats();
+  if (id === 'viewScan') startCamera();
+  if (id === 'viewManual') renderTagList();
+  if (id === 'viewHistory') renderHistory();
+  if (id === 'viewAdmin') renderAdminTags();
+}
+
+// ══════════════════════════════════════════════════════════
+//  STATS
+// ══════════════════════════════════════════════════════════
+
+function updateStats() {
+  const today = new Date().toDateString();
+  const todayReadings = readings.filter(r => new Date(r.ts).toDateString() === today);
+  document.getElementById('statTotal').textContent = tags.length;
+  document.getElementById('statRonde').textContent = todayReadings.length;
+  document.getElementById('statOk').textContent = todayReadings.filter(r => r.status === 'OK').length;
+  document.getElementById('statKo').textContent = todayReadings.filter(r => r.status !== 'OK').length;
+}
+
+// ══════════════════════════════════════════════════════════
+//  CAMERA / SCAN QR
+// ══════════════════════════════════════════════════════════
+
+function startCamera() {
+  const video = document.getElementById('video');
+  const canvas = document.getElementById('canvas');
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
+    .then(stream => {
+      videoStream = stream;
+      video.srcObject = stream;
+      video.play();
+      scanInterval = setInterval(() => {
+        if (video.readyState !== video.HAVE_ENOUGH_DATA) return;
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(video, 0, 0);
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const code = jsQR(imageData.data, imageData.width, imageData.height);
+        if (code) {
+          stopCamera();
+          handleQRResult(code.data);
+        }
+      }, 300);
+    })
+    .catch(() => {
+      document.getElementById('scanArea').innerHTML = '<p style="padding:40px;text-align:center;color:var(--muted)">Caméra non accessible.<br>Utilisez la saisie manuelle.</p>';
+    });
+}
+
+function stopCamera() {
+  if (videoStream) { videoStream.getTracks().forEach(t => t.stop()); videoStream = null; }
+  if (scanInterval) { clearInterval(scanInterval); scanInterval = null; }
+}
+
+function handleQRResult(data) {
+  try {
+    const obj = JSON.parse(data);
+    const tag = tags.find(t => t.id === obj.id);
+    if (tag) openSaisie(tag);
+    else alert('Tag non trouvé dans la base : ' + obj.id);
+  } catch {
+    // Essai direct par ID
+    const tag = tags.find(t => t.id === data.trim());
+    if (tag) openSaisie(tag);
+    else alert('QR code non reconnu.');
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  SAISIE VALEUR
+// ══════════════════════════════════════════════════════════
+
+function openSaisie(tag) {
+  currentTag = tag;
+  document.getElementById('saisieTagName').textContent = tag.id;
+  document.getElementById('saisieTagDesc').textContent = tag.desc;
+  document.getElementById('saisieTagRange').textContent = `Plage : ${tag.min} – ${tag.max} ${tag.unit}`;
+  document.getElementById('saisieUnit').textContent = tag.unit;
+  document.getElementById('saisieVal').value = '';
+  document.getElementById('saisieNote').value = '';
+  document.getElementById('statusFill').style.width = '0%';
+  document.getElementById('statusLabel').textContent = '';
+  document.getElementById('saisieCard').className = 'tag-card';
+  showView('viewSaisie');
+}
+
+function updateStatus() {
+  const val = parseFloat(document.getElementById('saisieVal').value);
+  if (isNaN(val)) { document.getElementById('statusLabel').textContent = ''; return; }
+  const tag = currentTag;
+  const range = tag.max - tag.min;
+  const pct = Math.min(100, Math.max(0, ((val - tag.min) / range) * 100));
+  const card = document.getElementById('saisieCard');
+  const fill = document.getElementById('statusFill');
+  const label = document.getElementById('statusLabel');
+  fill.style.width = pct + '%';
+  card.className = 'tag-card';
+  if (val < tag.min) {
+    card.classList.add('status-danger');
+    fill.style.width = '0%';
+    label.textContent = `⚠ SOUS le minimum (${tag.min} ${tag.unit})`;
+  } else if (val > tag.max) {
+    card.classList.add('status-danger');
+    fill.style.width = '100%';
+    label.textContent = `⚠ AU-DESSUS du maximum (${tag.max} ${tag.unit})`;
+  } else {
+    card.classList.add('status-ok');
+    label.textContent = `✓ Valeur conforme (${tag.min}–${tag.max} ${tag.unit})`;
+  }
+}
+
+function saveReading() {
+  const val = parseFloat(document.getElementById('saisieVal').value);
+  if (isNaN(val)) { alert('Entrez une valeur numérique.'); return; }
+  const note = document.getElementById('saisieNote').value.trim();
+  const tag = currentTag;
+  let status = 'OK';
+  if (val < tag.min || val > tag.max) status = 'HORS PLAGE';
+  readings.push({
+    ts: new Date().toISOString(),
+    user: currentUser.name,
+    tagId: tag.id,
+    tagDesc: tag.desc,
+    unit: tag.unit,
+    min: tag.min,
+    max: tag.max,
+    zone: tag.zone,
+    value: val,
+    status,
+    note,
+  });
+  saveReadings();
+  showView('viewDashboard');
+  updateStats();
+  const msg = status === 'OK' ? '✓ Relevé enregistré — Conforme' : '⚠ Relevé enregistré — HORS PLAGE';
+  showToast(msg, status === 'OK' ? 'ok' : 'danger');
+}
+
+// ══════════════════════════════════════════════════════════
+//  LISTE TAGS (saisie manuelle)
+// ══════════════════════════════════════════════════════════
+
+function renderTagList() {
+  const q = document.getElementById('searchTag').value.toLowerCase();
+  const filtered = tags.filter(t =>
+    t.id.toLowerCase().includes(q) ||
+    t.desc.toLowerCase().includes(q) ||
+    (t.zone || '').toLowerCase().includes(q)
+  );
+  const container = document.getElementById('tagListContainer');
+  if (!filtered.length) { container.innerHTML = '<p style="color:var(--muted);font-size:0.85rem;text-align:center;padding:20px 0">Aucun tag trouvé.</p>'; return; }
+  container.innerHTML = filtered.map((t, i) => `
+    <div class="tag-list-item" onclick="openSaisie(tags[${tags.indexOf(t)}])">
+      <div>
+        <div class="tag-id">${t.id}</div>
+        <div class="tag-meta">${t.desc} — ${t.zone || ''}</div>
+        <div class="tag-meta" style="font-family:var(--mono)">${t.min}–${t.max} ${t.unit}</div>
+      </div>
+      <div style="color:var(--accent);font-size:1.2rem">›</div>
+    </div>
+  `).join('');
+}
+
+// ══════════════════════════════════════════════════════════
+//  HISTORIQUE
+// ══════════════════════════════════════════════════════════
+
+function renderHistory() {
+  const today = new Date().toDateString();
+  const todayReadings = readings.filter(r => new Date(r.ts).toDateString() === today).reverse();
+  const container = document.getElementById('historyContainer');
+  const empty = document.getElementById('historyEmpty');
+  if (!todayReadings.length) { container.innerHTML = ''; empty.style.display = 'block'; return; }
+  empty.style.display = 'none';
+  container.innerHTML = todayReadings.map(r => {
+    const t = new Date(r.ts);
+    const hm = t.toLocaleTimeString('fr-BE', {hour:'2-digit',minute:'2-digit'});
+    const badge = r.status === 'OK' ? 'badge-ok' : 'badge-danger';
+    return `
+      <div class="history-item">
+        <div>
+          <div class="h-tag">${r.tagId}</div>
+          <div class="h-meta">${r.tagDesc}</div>
+          <div class="h-meta">${r.user} — ${hm}</div>
+          ${r.note ? `<div class="h-meta" style="color:var(--warn)">📝 ${r.note}</div>` : ''}
+        </div>
+        <div style="text-align:right">
+          <div class="h-val">${r.value} ${r.unit}</div>
+          <span class="badge ${badge}">${r.status}</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function clearRonde() {
+  if (!confirm('Effacer tous les relevés de la ronde en cours ?')) return;
+  const today = new Date().toDateString();
+  readings = readings.filter(r => new Date(r.ts).toDateString() !== today);
+  saveReadings();
+  renderHistory();
+  updateStats();
+}
+
+// ══════════════════════════════════════════════════════════
+//  ADMIN TAGS
+// ══════════════════════════════════════════════════════════
+
+function renderAdminTags() {
+  const container = document.getElementById('adminTagList');
+  container.innerHTML = tags.map((t, i) => `
+    <div class="tag-list-item">
+      <div>
+        <div class="tag-id">${t.id}</div>
+        <div class="tag-meta">${t.desc} — ${t.zone || ''}</div>
+        <div class="tag-meta" style="font-family:var(--mono)">${t.min}–${t.max} ${t.unit}</div>
+      </div>
+      <div class="tag-actions">
+        <button class="btn btn-secondary btn-sm" onclick="openEditTag(${i})">✏</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteTag(${i})">✕</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openAddTag() {
+  document.getElementById('modalTagTitle').textContent = 'Ajouter un tag';
+  ['mTagId','mTagDesc','mTagUnit','mTagMin','mTagMax','mTagZone'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('mTagEditIndex').value = '-1';
+  openModal('modalTag');
+}
+
+function openEditTag(i) {
+  const t = tags[i];
+  document.getElementById('modalTagTitle').textContent = 'Modifier le tag';
+  document.getElementById('mTagId').value = t.id;
+  document.getElementById('mTagDesc').value = t.desc;
+  document.getElementById('mTagUnit').value = t.unit;
+  document.getElementById('mTagMin').value = t.min;
+  document.getElementById('mTagMax').value = t.max;
+  document.getElementById('mTagZone').value = t.zone || '';
+  document.getElementById('mTagEditIndex').value = i;
+  openModal('modalTag');
+}
+
+function saveTag() {
+  const id = document.getElementById('mTagId').value.trim();
+  const desc = document.getElementById('mTagDesc').value.trim();
+  const unit = document.getElementById('mTagUnit').value.trim();
+  const min = parseFloat(document.getElementById('mTagMin').value);
+  const max = parseFloat(document.getElementById('mTagMax').value);
+  const zone = document.getElementById('mTagZone').value.trim();
+  if (!id || !desc || !unit || isNaN(min) || isNaN(max)) { alert('Tous les champs sont obligatoires.'); return; }
+  const tag = { id, desc, unit, min, max, zone };
+  const idx = parseInt(document.getElementById('mTagEditIndex').value);
+  if (idx === -1) tags.push(tag);
+  else tags[idx] = tag;
+  saveTags();
+  closeModal('modalTag');
+  renderAdminTags();
+}
+
+function deleteTag(i) {
+  if (!confirm(`Supprimer le tag ${tags[i].id} ?`)) return;
+  tags.splice(i, 1);
+  saveTags();
+  renderAdminTags();
+}
+
+// ══════════════════════════════════════════════════════════
+//  QR CODES
+// ══════════════════════════════════════════════════════════
+
+function generateQRCodes() {
+  const container = document.getElementById('qrContainer');
+  container.innerHTML = '<div class="qr-grid" id="qrGrid"></div>';
+  const grid = document.getElementById('qrGrid');
+  tags.forEach(tag => {
+    const div = document.createElement('div');
+    div.className = 'qr-item';
+    const qrDiv = document.createElement('div');
+    div.appendChild(qrDiv);
+    div.innerHTML += `<div class="qr-tag-name">${tag.id}</div><div class="qr-tag-desc">${tag.desc}</div>`;
+    grid.appendChild(div);
+    new QRCode(qrDiv, {
+      text: JSON.stringify({ id: tag.id }),
+      width: 120,
+      height: 120,
+      colorDark: '#000000',
+      colorLight: '#ffffff',
+    });
+  });
+  showToast('QR codes générés — imprimez cette page', 'ok');
+}
+
+// ══════════════════════════════════════════════════════════
+//  EXPORT EXCEL (CSV UTF-8)
+// ══════════════════════════════════════════════════════════
+
+function exportExcel() {
+  if (!readings.length) { alert('Aucun relevé à exporter.'); return; }
+  const headers = ['Date','Heure','Opérateur','Tag','Description','Zone','Valeur','Unité','Min','Max','Statut','Note'];
+  const rows = readings.map(r => {
+    const d = new Date(r.ts);
+    return [
+      d.toLocaleDateString('fr-BE'),
+      d.toLocaleTimeString('fr-BE'),
+      r.user, r.tagId, r.tagDesc, r.zone || '',
+      r.value, r.unit, r.min, r.max, r.status,
+      r.note || ''
+    ].map(v => `"${String(v).replace(/"/g,'""')}"`).join(';');
+  });
+  const csv = '\uFEFF' + [headers.join(';'), ...rows].join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const date = new Date().toISOString().slice(0,10);
+  a.download = `Ronde_ADVACHEM_${date}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ══════════════════════════════════════════════════════════
+//  UTILITAIRES
+// ══════════════════════════════════════════════════════════
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+let toastTimeout;
+function showToast(msg, type) {
+  let toast = document.getElementById('toast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'toast';
+    toast.style.cssText = 'position:fixed;bottom:90px;left:50%;transform:translateX(-50%);padding:12px 20px;border-radius:8px;font-family:var(--cond);font-size:0.9rem;font-weight:700;letter-spacing:1px;z-index:999;transition:opacity .3s;white-space:nowrap';
+    document.body.appendChild(toast);
+  }
+  toast.textContent = msg;
+  toast.style.background = type === 'ok' ? 'var(--ok)' : 'var(--danger)';
+  toast.style.color = '#fff';
+  toast.style.opacity = '1';
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => { toast.style.opacity = '0'; }, 3000);
+}
+
+// ══════════════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════════════
+
+initLogin();
+</script>
+</body>
+</html>
